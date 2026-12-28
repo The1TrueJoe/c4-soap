@@ -1,14 +1,14 @@
 [package]
-name = "control4-soap"
+name = "c4-soap"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 authors = ["Joseph Telaak"]
 license = "MIT OR Apache-2.0"
 readme = "README.md"
-documentation = "https://docs.rs/control4-soap"
-description = "c4soap: the Control4 Director wire protocol — cert-pinned XML-over-TLS, with a typed, byte-exact request builder."
-repository = "https://github.com/The1TrueJoe/control4-soap"
+documentation = "https://docs.rs/c4-soap"
+description = "c4soap: the Control4 Director wire protocol: cert-pinned XML-over-TLS, with a typed, byte-exact request builder."
+repository = "https://github.com/The1TrueJoe/c4-soap"
 keywords = ["control4", "c4soap", "director", "home-automation", "tls"]
 categories = ["network-programming", "api-bindings"]
 exclude = [".github/"]

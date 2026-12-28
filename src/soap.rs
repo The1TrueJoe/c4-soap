@@ -43,7 +43,7 @@ const DEFAULT_TIMEOUT: Duration = Duration::from_secs(60);
 /// web tabs). Controllers accept a request on its client certificate, not its User-Agent, so
 /// this only needs to be honest; applications usually send their own name instead. It
 /// deliberately does not impersonate Composer.
-pub const USER_AGENT: &str = concat!("control4-soap/", env!("CARGO_PKG_VERSION"));
+pub const USER_AGENT: &str = concat!("c4-soap/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, thiserror::Error)]
 pub enum SoapError {

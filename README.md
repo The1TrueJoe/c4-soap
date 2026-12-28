@@ -1,4 +1,4 @@
-# control4-soap
+# c4-soap
 
 The **c4soap** wire protocol: a Control4 Director's own protocol, one
 NUL-terminated XML document per message over cert-pinned mutual TLS on port
@@ -8,7 +8,7 @@ navigator tools.
 
 ```rust,no_run
 use std::time::Duration;
-use control4_soap::soap::{Call, Connection, Identity, TLS_PORT};
+use c4_soap::soap::{Call, Connection, Identity, TLS_PORT};
 
 async fn demo(identity: &Identity) -> Result<(), Box<dyn std::error::Error>> {
     let conn = Connection::connect("192.168.1.172", TLS_PORT, identity, None).await?;
@@ -31,7 +31,7 @@ async fn demo(identity: &Identity) -> Result<(), Box<dyn std::error::Error>> {
   `is_read_command` and `reply_failure` are the conventions around it.
 
   ```rust
-  use control4_soap::{devicecommand::DeviceCommand, soap::Call};
+  use c4_soap::{devicecommand::DeviceCommand, soap::Call};
 
   let data = DeviceCommand::new("SET_LEVEL").param("LEVEL", "INTEGER", "75");
   let call = Call::new("SendToDevice").num("iddevice", 30).xml("data", data);

@@ -1,4 +1,4 @@
-//! control4-soap — the c4soap wire protocol for Control4 Directors.
+//! c4-soap: the c4soap wire protocol for Control4 Directors.
 //!
 //! c4soap is the Director's own protocol: a single XML document per message,
 //! NUL-terminated, over cert-pinned mutual TLS on port 5021. This crate is the
