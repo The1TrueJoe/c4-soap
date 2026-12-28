@@ -28,7 +28,7 @@ use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, ServerName, UnixTime};
 use rustls::{DigitallySignedStruct, SignatureScheme};
 use sha2::{Digest, Sha256};
-use tokio::io::{AsyncReadExt, AsyncWriteExt, ReadHalf, WriteHalf};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, ReadHalf, WriteHalf};
 use tokio::net::TcpStream;
 use tokio::sync::{Mutex, broadcast, oneshot};
 use tokio_rustls::TlsConnector;
@@ -221,9 +221,17 @@ impl Event {
 
 type Pending = Option<(String, oneshot::Sender<Result<Reply>>)>;
 
+/// A byte stream to a Director that TLS runs over: a TCP connection, or one opened through a
+/// proxy or a tunnel. See [`Connection::connect_over`].
+pub trait Transport: AsyncRead + AsyncWrite + Unpin + Send + 'static {}
+
+impl<T: AsyncRead + AsyncWrite + Unpin + Send + 'static> Transport for T {}
+
+type Tls = TlsStream<Box<dyn Transport>>;
+
 struct Inner {
     host: String,
-    writer: Mutex<WriteHalf<TlsStream<TcpStream>>>,
+    writer: Mutex<WriteHalf<Tls>>,
     /// Held for the whole round trip of a synchronous call.
     call_lock: Mutex<()>,
     pending: StdMutex<Pending>,
@@ -243,14 +251,25 @@ impl Connection {
     /// Connect and complete the TLS handshake. `pin` is the expected server certificate
     /// fingerprint; `None` trusts on first use (the caller should store the result).
     pub async fn connect(host: &str, port: u16, identity: &Identity, pin: Option<&str>) -> Result<Self> {
-        let (config, seen) = tls_config(identity, pin)?;
-
         let tcp = connect_any(host, port).await.map_err(|source| SoapError::Connect { host: host.into(), source })?;
         tcp.set_nodelay(true).ok();
+        Self::connect_over(tcp, host, identity, pin).await
+    }
+
+    /// [`Self::connect`] over a stream the caller opened, such as one through a SOCKS proxy.
+    /// `host` is the Director's name or address, for TLS and [`Self::host`].
+    pub async fn connect_over(
+        stream: impl Transport,
+        host: &str,
+        identity: &Identity,
+        pin: Option<&str>,
+    ) -> Result<Self> {
+        let (config, seen) = tls_config(identity, pin)?;
+        let stream: Box<dyn Transport> = Box::new(stream);
         let name = ServerName::try_from(host.to_string())
             .map_err(|e| SoapError::Identity(format!("bad host name {host}: {e}")))?;
         let tls = TlsConnector::from(Arc::new(config))
-            .connect(name, tcp)
+            .connect(name, stream)
             .await
             .map_err(|source| SoapError::Tls { host: host.into(), source })?;
         let server_fingerprint = seen.lock().unwrap().clone().unwrap_or_default();
@@ -438,7 +457,7 @@ async fn connect_any(host: &str, port: u16) -> std::io::Result<TcpStream> {
     Err(last)
 }
 
-async fn read_loop(mut reader: ReadHalf<TlsStream<TcpStream>>, inner: Arc<Inner>) {
+async fn read_loop(mut reader: ReadHalf<Tls>, inner: Arc<Inner>) {
     let mut buf: Vec<u8> = Vec::with_capacity(1 << 16);
     let mut chunk = vec![0u8; 1 << 16];
     loop {
@@ -555,6 +574,13 @@ mod addr_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn any_byte_stream_carries_a_connection() {
+        fn transport(_: impl Transport) {}
+        transport(tokio::io::duplex(64).0);
+        transport(Box::new(tokio::io::duplex(64).0) as Box<dyn Transport>);
+    }
 
     #[test]
     fn encodes_like_composer() {

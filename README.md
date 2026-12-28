@@ -24,6 +24,8 @@ async fn demo(identity: &Identity) -> Result<(), Box<dyn std::error::Error>> {
   `Identity`, and the TLS/pinning setup (`tls_config`, `split_addr`). `Call`
   reproduces Composer's exact wire bytes and is test-locked; it is not a
   generic XML serializer.
+  `Connection::connect_over` runs the same connection over a stream you open
+  yourself (any `Transport`), such as one through a SOCKS proxy or a tunnel.
 - `devicecommand`: the `<devicecommand>` payload of `SendToDevice` and of
   programming lines. `DeviceCommand` builds it byte-exact and reads it back;
   `is_read_command` and `reply_failure` are the conventions around it.
